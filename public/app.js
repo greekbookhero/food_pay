@@ -1,6 +1,10 @@
 'use strict';
 (() => {
   const TYPE_RU = { meat: 'Мясо', sea: 'Морепродукты', veg: 'Веганское' };
+  const EATER_AVATARS = [
+    ['🤤', '🍖', 'Мясной аппетит'], ['😋', '🍕', 'Любит пиццу'], ['🥴', '🌮', 'Тако после полуночи'], ['😮', '🍰', 'Тортоед'],
+    ['😆', '🍜', 'Лапша до ушей'], ['🥸', '🍔', 'Бургерный эксперт'], ['🫠', '🍦', 'Растаял от десерта'], ['😎', '🥘', 'Шеф по паэлье'],
+  ];
   const KIND = {
     wine: { name: 'Vino tinto', sub: '(Красное вино)', cls: 'k-wine', price: '30+ €',
       rule: 'Можно всегда (кроме как после Кофе). Бутылки за раунд: 1 — 30 €, 2 — 60 €, 3 — 120 €, 4 — 180 €, 5 — 240 €; шестая начинает новый набор.' },
@@ -52,6 +56,13 @@
       el.append(kid instanceof Node ? kid : String(kid));
     }
     return el;
+  }
+
+  function playerAvatar(player, size = '') {
+    const n = Number.isInteger(player.avatar) ? ((player.avatar % EATER_AVATARS.length) + EATER_AVATARS.length) % EATER_AVATARS.length : 0;
+    const [face, food, label] = EATER_AVATARS[n];
+    return h('span', { class: `eater-avatar avatar-${n} ${size}`, role: 'img', 'aria-label': `${player.name}, ${label}`, title: label },
+      h('span', { class: 'eater-face' }, face), h('span', { class: 'eater-food', 'aria-hidden': 'true' }, food));
   }
 
   const eur = (n) => (n < 0 ? '−' + Math.abs(n) : String(n)) + ' €';
@@ -352,6 +363,7 @@
       isHost ? admissionPanel(v) : null,
       h('div', { class: 'row muted', style: 'font-size:14px' }, h('span', { class: 'grow' }, 'За столом'), h('span', null, `${n} из ${v.cfg.maxPlayers}`)),
       v.players.map((p, k) => h('div', { class: 'seat' },
+        playerAvatar(p, 'avatar-small'),
         h('span', { class: 'dot' + (p.online ? '' : ' off') }),
         h('b', null, p.name + (k === v.me ? ' (вы)' : '')),
         h('span', { class: 'muted', style: 'font-size:12px' }, k === 0 ? 'создатель стола' : ''))),
@@ -843,6 +855,7 @@
       const turn = (v.phase === 'play' && v.turn === k) || (v.bill && v.bill.asker === k);
       const ratio = p.balanceStart > 0 ? Math.max(0, Math.min(1, p.savings / p.balanceStart)) : 0;
       return h('div', { class: 'player' + (turn ? ' turn' : ''), 'data-seat': k },
+        playerAvatar(p),
         h('div', { class: 'who' },
           h('div', { class: 'name' }, h('span', { class: 'dot' + (p.online ? '' : ' off'), title: p.online ? 'в сети' : 'не в сети' }),
             h('span', { class: 'n' }, p.name + (k === v.me ? ' (вы)' : '')), badges),

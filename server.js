@@ -132,6 +132,14 @@ function loadRooms() {
     const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     for (const r of data) {
       r.joinRequests = r.joinRequests || [];
+      const usedAvatars = new Set();
+      for (const p of r.game.players) {
+        if (!Number.isInteger(p.avatar) || p.avatar < 0 || p.avatar >= 8 || usedAvatars.has(p.avatar)) {
+          const available = Array.from({ length: 8 }, (_, i) => i).filter((i) => !usedAvatars.has(i));
+          p.avatar = available[Math.floor(Math.random() * available.length)] ?? 0;
+        }
+        usedAvatars.add(p.avatar);
+      }
       if (r.game.phase === 'play' && !r.game.turnDeadline) r.game.turnDeadline = Date.now() + 50000;
       rooms.set(r.code, r);
     }

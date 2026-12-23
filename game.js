@@ -79,7 +79,10 @@ function addPlayer(g, id, rawName) {
   const base = String(rawName || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Игрок';
   let name = base;
   for (let k = 2; g.players.some((p) => p.name === name); k++) name = `${base} ${k}`;
-  g.players.push({ id, name, hand: [], savings: 0, tokens: [], toilet: false, birthday: false });
+  const used = new Set(g.players.map((p) => p.avatar).filter((n) => Number.isInteger(n) && n >= 0 && n < 8));
+  const available = Array.from({ length: 8 }, (_, i) => i).filter((i) => !used.has(i));
+  const avatar = available[Math.floor(random() * available.length)] ?? 0;
+  g.players.push({ id, name, avatar, hand: [], savings: 0, tokens: [], toilet: false, birthday: false });
   log(g, `${name} садится за стол`);
   return g.players.length - 1;
 }
@@ -705,7 +708,7 @@ function view(g, i, online) {
     turnDeadline: g.turnDeadline,
     departed: (g.departed || []).map((p) => ({ ...p })),
     players: g.players.map((p, k) => ({
-      name: p.name, savings: p.savings, balanceStart: p.balanceStart || Math.max(p.savings, CFG.savings[Math.max(1, Math.min(CFG.maxPlayers, g.players.length))] || 900),
+      name: p.name, avatar: Number.isInteger(p.avatar) ? p.avatar : 0, savings: p.savings, balanceStart: p.balanceStart || Math.max(p.savings, CFG.savings[Math.max(1, Math.min(CFG.maxPlayers, g.players.length))] || 900),
       cards: g.shownCards && k !== i ? g.shownCards[k] : p.hand.length, handSize: handSize(p),
       tokens: p.tokens.slice(), toilet: p.toilet, birthday: p.birthday, online: online ? !!online[k] : true,
     })),

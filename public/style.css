@@ -46,6 +46,18 @@ h1, h2, h3 { font-family: var(--display); margin: 0; }
 .linkline { font-size: 13px; color: var(--muted); padding: 10px 12px; border-radius: 10px; background: var(--panel2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
 .seat { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
 .seat b { flex-grow: 1; font-size: 16px; }
+.eater-avatar { position: relative; display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border: 2px solid rgba(255,255,255,.76); border-radius: 50%; background: radial-gradient(circle at 35% 25%, #fff6d6, var(--avatar-color) 68%); box-shadow: 0 3px 8px rgba(0,0,0,.28), inset 0 0 0 2px rgba(65,35,12,.18); }
+.eater-avatar.avatar-small { flex-basis: 34px; width: 34px; height: 34px; }
+.eater-face { position: relative; z-index: 1; font-size: 25px; line-height: 1; animation: happy-chew 2.4s ease-in-out infinite; }
+.avatar-small .eater-face { font-size: 20px; }
+.eater-food { position: absolute; z-index: 2; right: -5px; bottom: -4px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #fff5d6; border-radius: 50%; background: #39251a; font-size: 13px; line-height: 1; animation: food-bob 1.8s ease-in-out infinite; }
+.avatar-small .eater-food { right: -5px; bottom: -5px; width: 18px; height: 18px; font-size: 11px; }
+.avatar-0 { --avatar-color: #f2a45f; } .avatar-1 { --avatar-color: #e8896c; }
+.avatar-2 { --avatar-color: #d9a448; } .avatar-3 { --avatar-color: #f0a1ba; }
+.avatar-4 { --avatar-color: #8fc7bb; } .avatar-5 { --avatar-color: #c0a5db; }
+.avatar-6 { --avatar-color: #b1cc77; } .avatar-7 { --avatar-color: #e3bd68; }
+@keyframes happy-chew { 0%, 100% { transform: translateY(0) rotate(0); } 45% { transform: translateY(1px) rotate(-4deg) scaleY(.95); } 60% { transform: translateY(0) rotate(4deg) scaleY(1.02); } }
+@keyframes food-bob { 0%, 100% { transform: rotate(-7deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-2px); } }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #7fcf8a; flex-shrink: 0; }
 .dot.off { background: #6b6155; }
 .grow { flex-grow: 1; }
@@ -282,4 +294,5 @@ a.btn { text-decoration: none; }
   .card { transition: none; }
   .shuffle span, .card.k-burnt { animation: none; }
   .emotion, .stage-payment .payment-icon { animation: none !important; transition: none; }
+  .eater-face, .eater-food { animation: none; }
 }
