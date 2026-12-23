@@ -92,6 +92,7 @@ function addActivePlayer(g, id, rawName) {
   // addPlayer operates on the supplied players array, shared with the game.
   const p = g.players[index];
   p.savings = Math.round(g.players.filter((x) => x !== p).reduce((sum, x) => sum + x.savings, 0) / (g.players.length - 1 || 1));
+  p.balanceStart = p.savings;
   p.toilet = false; p.birthday = false;
   refill(g, p);
   log(g, `${p.name} входит в игру со средним балансом ${p.savings} €`);
@@ -309,6 +310,7 @@ function startGame(g, now = Date.now()) {
     p.hand = [];
     p.tokens = [];
     p.savings = CFG.savings[n];
+    p.balanceStart = p.savings;
     p.toilet = false;
     p.birthday = false;
     refill(g, p);
@@ -438,7 +440,7 @@ function doPass(g, i) {
 
 function doAsk(g, i, a, now) {
   if (a.round != null && a.round !== g.round) fail('Этот раунд уже закончился');
-  if (!canAsk(g, i)) {
+  if (!a.timeout && !canAsk(g, i)) {
     const p = g.players[i];
     if (g.phase !== 'play') fail('Счёт уже попросили');
     if (p.toilet) fail('Из туалета счёт не просят');
@@ -535,11 +537,10 @@ function tick(g, now) {
     const i = g.turn;
     const p = g.players[i];
     log(g, `${p.name}: время хода вышло`, { type: 'note' });
-    if (mustAsk(g, i)) doAsk(g, i, {}, now);
-    else {
+    if (p.birthday) {
       advance(g);
       if (g.phase === 'play') g.turnDeadline = now + CFG.turnWindowSec * 1000;
-    }
+    } else doAsk(g, i, { timeout: true }, now);
     return true;
   }
   return false;
@@ -661,7 +662,9 @@ function act(g, i, a, now = Date.now()) {
     case 'discard': doDiscard(g, i, a.cardIds); break;
     default: fail('Неизвестное действие');
   }
-  if (g.phase === 'play' && (beforePhase !== 'play' || beforeTurn !== g.turn)) g.turnDeadline = now + CFG.turnWindowSec * 1000;
+  if (g.phase === 'play' && (beforePhase !== 'play' || beforeTurn !== g.turn || a.type === 'play' || a.type === 'pass' || a.type === 'discard')) {
+    g.turnDeadline = now + CFG.turnWindowSec * 1000;
+  }
   return result;
 }
 
@@ -702,7 +705,8 @@ function view(g, i, online) {
     turnDeadline: g.turnDeadline,
     departed: (g.departed || []).map((p) => ({ ...p })),
     players: g.players.map((p, k) => ({
-      name: p.name, savings: p.savings, cards: g.shownCards && k !== i ? g.shownCards[k] : p.hand.length, handSize: handSize(p),
+      name: p.name, savings: p.savings, balanceStart: p.balanceStart || Math.max(p.savings, CFG.savings[Math.max(1, Math.min(CFG.maxPlayers, g.players.length))] || 900),
+      cards: g.shownCards && k !== i ? g.shownCards[k] : p.hand.length, handSize: handSize(p),
       tokens: p.tokens.slice(), toilet: p.toilet, birthday: p.birthday, online: online ? !!online[k] : true,
     })),
     hand: me ? sortHand(me.hand) : [],

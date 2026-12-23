@@ -645,9 +645,19 @@ function renderRaboCard(card) {
   else {
     const names = { wine: 'Vino tinto', premium: 'Премиум', reverse: 'Разворот', toilet: 'Туалет', coffee: 'Кофе', cake: 'Торт', fifty: 'Пополам', dutch: 'Поровну', tip: 'Чаевые' };
     c = CARDS.find((x) => x.es === names[card.kind]);
-    if (card.kind === 'toilet') c = { ...c, es: 'Туалет', ru: '(Короткая пауза)', price: 'WC', art: (stroke) => `<ellipse cx="120" cy="184" rx="60" ry="11" fill="${stroke}" opacity=".14"/><path d="M75 108h70v36c0 23-15 36-35 36s-35-13-35-36z" fill="#fff" stroke="${stroke}" stroke-width="5"/><path d="M88 118h44v20c0 13-9 21-22 21s-22-8-22-21z" fill="#dff4fa" stroke="${stroke}" stroke-width="3"/><rect x="87" y="180" width="66" height="12" rx="5" fill="#fff" stroke="${stroke}" stroke-width="4"/><path d="M145 117h16c16 0 18 22 1 25" fill="none" stroke="${stroke}" stroke-width="5"/><circle cx="70" cy="102" r="8" fill="#56b4e9"/><circle cx="182" cy="174" r="7" fill="#56b4e9"/>` };
+    if (card.kind === 'toilet') c = { sec: 'actions', theme: 'template', price: 'WC', es: 'Туалет', ru: '(Короткая пауза)', art: (stroke) => `<ellipse cx="120" cy="184" rx="60" ry="11" fill="${stroke}" opacity=".14"/><path d="M75 108h70v36c0 23-15 36-35 36s-35-13-35-36z" fill="#fff" stroke="${stroke}" stroke-width="5"/><path d="M88 118h44v20c0 13-9 21-22 21s-22-8-22-21z" fill="#dff4fa" stroke="${stroke}" stroke-width="3"/><rect x="87" y="180" width="66" height="12" rx="5" fill="#fff" stroke="${stroke}" stroke-width="4"/><path d="M145 117h16c16 0 18 22 1 25" fill="none" stroke="${stroke}" stroke-width="5"/><circle cx="70" cy="102" r="8" fill="#56b4e9"/><circle cx="182" cy="174" r="7" fill="#56b4e9"/>` };
   }
-  return c ? renderCardV2(c) : '';
+  if (!c) {
+    const typeTheme = { meat: 'meat', sea: 'seafood', veg: 'vegan' };
+    const fallback = card.kind === 'tapas';
+    const theme = fallback ? typeTheme[card.type] : card.kind === 'burnt' ? 'burn' : 'template';
+    const price = fallback ? `${card.price} €` : card.kind === 'burnt' ? `${card.value || 0} €` : card.kind;
+    const label = fallback ? card.es : card.kind === 'burnt' ? 'Подгорело' : String(card.kind || 'Карта');
+    const ru = fallback ? `(${card.ru || ''})` : '';
+    const art = fallback ? (stroke) => `<ellipse cx="120" cy="176" rx="68" ry="18" fill="#fff" stroke="${stroke}" stroke-width="4"/><ellipse cx="120" cy="166" rx="55" ry="24" fill="#ffd166" stroke="${stroke}" stroke-width="4"/><circle cx="92" cy="158" r="9" fill="#e63946"/><circle cx="115" cy="150" r="8" fill="#58a55c"/><circle cx="139" cy="161" r="10" fill="#f48c42"/><path d="M77 145Q120 112 163 145" fill="none" stroke="#fff" stroke-width="5"/>` : (stroke) => `<circle cx="120" cy="148" r="55" fill="#fff" stroke="${stroke}" stroke-width="4"/><text x="120" y="166" text-anchor="middle" font-family="Nunito" font-size="48">${card.kind === 'burnt' ? '🔥' : '✦'}</text>`;
+    c = { sec: 'actions', theme, price, es: label, ru, art };
+  }
+  return renderCardV2(c);
 }
 window.renderRaboCard = renderRaboCard;
 })();

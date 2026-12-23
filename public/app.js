@@ -23,6 +23,7 @@
       rule: 'Играется после счёта любым игроком: к счёту прибавляется цена самого дешёвого блюда на столе. Можно кинуть открыто или быстро: тогда никто не увидит, кто это был.' },
   };
   const POST_BILL = new Set(['fifty', 'dutch', 'tip']);
+  const QUICK_EMOJIS = ['😂', '🔥', '👏', '😱', '💸', '❤️'];
 
   const S = {
     code: null, token: null, v: 0, view: null, offset: 0, polling: false, pollId: 0,
@@ -738,7 +739,7 @@
   const $chatInput = h('input', { maxlength: '300', placeholder: 'Сообщение…', 'aria-label': 'Сообщение', autocomplete: 'off', enterkeyhint: 'send' });
   const $chat = h('form', { class: 'panel chat', onsubmit: sendChat },
     h('div', { class: 'chat-title' }, 'Чат за столом'), $chatList,
-    h('div', { class: 'chat-emotions', role: 'group', 'aria-label': 'Быстрые эмоции' }, ['😂', '🔥', '👏', '😱', '💸', '❤️'].map((emoji) =>
+    h('div', { class: 'chat-emotions', role: 'group', 'aria-label': 'Быстрые эмоции' }, QUICK_EMOJIS.map((emoji) =>
       h('button', { class: 'emotion', type: 'button', title: `Отправить ${emoji}`, 'aria-label': `Отправить эмоцию ${emoji}`, onclick: () => act({ type: 'chat', text: emoji }) }, emoji))),
     h('div', { class: 'chat-send' }, $chatInput, h('button', { class: 'btn primary send', type: 'submit', 'aria-label': 'Отправить', title: 'Отправить' }, '➤')));
 
@@ -762,6 +763,10 @@
     const n = last ? last.n : 0;
     if (S.chatSeen === n) return;
     const first = S.chatSeen === null;
+    if (!first) {
+      const fresh = S.chat.filter((m) => m.n > S.chatSeen && QUICK_EMOJIS.includes(m.text));
+      fresh.forEach(animateReaction);
+    }
     S.chatSeen = n;
     const myName = S.view.players[S.view.me].name;
     const atEnd = $chatList.scrollHeight - $chatList.scrollTop - $chatList.clientHeight < 40;
@@ -776,6 +781,38 @@
       : [h('div', { class: 'chat-empty' }, 'Блефуйте, торгуйтесь, считайте вслух')]));
     if (first || atEnd || (last && last.name === myName)) $chatList.scrollTop = $chatList.scrollHeight;
     if (!first && last && last.name !== myName && !chatOnScreen()) toast(`${last.name}: ${last.text}`);
+  }
+
+  function animateReaction(message) {
+    const burst = h('div', { class: 'reaction-burst', 'aria-hidden': 'true' },
+      h('span', { class: 'reaction-emoji' }, message.text),
+      h('span', { class: 'reaction-who' }, `${message.name} реагирует`));
+    document.body.append(burst);
+    const duration = 1450;
+    const main = burst.animate([
+      { opacity: 0, transform: 'translate(-50%, -50%) scale(.25) rotate(-18deg)' },
+      { opacity: 1, transform: 'translate(-50%, -50%) scale(1.18) rotate(7deg)', offset: .24 },
+      { opacity: 1, transform: 'translate(-50%, -50%) scale(1) rotate(0)', offset: .68 },
+      { opacity: 0, transform: 'translate(-50%, -72%) scale(.75)' },
+    ], { duration, easing: 'cubic-bezier(.18,.8,.25,1)' });
+    const sparks = [];
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let i = 0; i < 10; i++) {
+        const spark = h('span', { class: 'reaction-spark', 'aria-hidden': 'true' }, message.text);
+        document.body.append(spark);
+        const angle = (Math.PI * 2 * i) / 10;
+        const dx = Math.cos(angle) * (75 + Math.random() * 90);
+        const dy = Math.sin(angle) * (65 + Math.random() * 90);
+        const anim = spark.animate([
+          { left: '50%', top: '42%', opacity: 0, transform: 'translate(-50%,-50%) scale(.35)' },
+          { opacity: .95, offset: .18 },
+          { left: `calc(50% + ${dx}px)`, top: `calc(42% + ${dy}px)`, opacity: 0, transform: `translate(-50%,-50%) scale(.8) rotate(${i * 42}deg)` },
+        ], { duration: duration * .9, easing: 'cubic-bezier(.15,.65,.4,1)' });
+        sparks.push(anim.finished.catch(() => {}).then(() => spark.remove()));
+      }
+    }
+    main.finished.catch(() => {}).then(() => burst.remove());
+    Promise.all(sparks).catch(() => {});
   }
 
   function header(v) {
@@ -804,11 +841,15 @@
       if (p.birthday) badges.push(h('span', { class: 'badge' }, 'Д. р.'));
       if (v.winners && v.winners.includes(k)) badges.push(h('span', { class: 'badge hot' }, 'победа'));
       const turn = (v.phase === 'play' && v.turn === k) || (v.bill && v.bill.asker === k);
+      const ratio = p.balanceStart > 0 ? Math.max(0, Math.min(1, p.savings / p.balanceStart)) : 0;
       return h('div', { class: 'player' + (turn ? ' turn' : ''), 'data-seat': k },
         h('div', { class: 'who' },
           h('div', { class: 'name' }, h('span', { class: 'dot' + (p.online ? '' : ' off'), title: p.online ? 'в сети' : 'не в сети' }),
             h('span', { class: 'n' }, p.name + (k === v.me ? ' (вы)' : '')), badges),
-          h('span', { class: 'money' }, h('b', { class: p.savings <= 0 ? 'neg' : null }, p.savings), ' €')),
+          h('span', { class: 'money' }, h('b', { class: p.savings <= 0 ? 'neg' : null }, p.savings), ' €'),
+          h('div', { class: 'money-meter' + (ratio < .25 ? ' critical' : ratio < .5 ? ' low' : ''), role: 'meter',
+            'aria-label': `Баланс ${p.name}`, 'aria-valuemin': '0', 'aria-valuemax': String(p.balanceStart), 'aria-valuenow': String(Math.max(0, p.savings)),
+            title: `Осталось ${p.savings} из ${p.balanceStart} €` }, h('span', { style: `width:${ratio * 100}%` }))),
         h('div', { class: 'backs', title: 'Карты в руке; пустые места — сколько доберёт после счёта' },
           Array.from({ length: Math.max(p.cards, p.handSize) }, (_, c) => h('span', { class: 'back' + (c < p.cards ? '' : ' gone') }))));
     }));
@@ -817,10 +858,10 @@
   function tile(v, c, by) {
     const info = cardInfo(c, v.cfg);
     const who = v.players[by] ? v.players[by].name : '';
+    const art = h('span', { class: 'tile-svg', 'aria-hidden': 'true' });
+    art.innerHTML = window.renderRaboCard ? window.renderRaboCard(c) : '';
     return h('div', { class: 'tile ' + info.cls + (S.flying.has(c.id) ? ' await' : ''), 'data-id': c.id, title: [`${info.name} ${info.sub}`.trim(), who].filter(Boolean).join(' — ') },
-      h('span', { class: 'price' }, info.price),
-      h('span', { class: 'nm' }, info.name),
-      h('span', { class: 'by' }, who));
+      art, who ? h('span', { class: 'tile-owner' }, who) : null);
   }
 
   // One tile per physical card, so the table can be counted by eye.
