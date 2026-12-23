@@ -1,0 +1,14 @@
+{
+  "name": "kto-platit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online card game for friends: tapas, wine and who foots the bill",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/game.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
